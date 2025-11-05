@@ -1,0 +1,863 @@
+{% extends "layout.html" %}
+{% block content %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/regression@2.0.1/dist/regression.min.js"></script>
+<link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='css/stockdetails.css') }}">
+<style>
+    .trend-explanation {
+        background-color: #f8f9fa;
+        border-left: 4px solid #fbbc02;
+        padding: 15px;
+        margin: 20px 0;
+        border-radius: 4px;
+    }
+
+    .trend-explanation h4 {
+        margin-top: 0;
+        color: #333;
+        font-weight: 600;
+    }
+
+    .trend-explanation p {
+        margin-bottom: 0;
+        font-size: 0.95rem;
+        line-height: 1.5;
+    }
+</style>
+<div class="full-width">
+    <div class="stock-details-container">
+        <h3 class="stock-title headline-center black-col">
+            {% if company_name %}
+            Deep-Dive Analyse für {{ company_name }} ({{ ticker }})
+            {% else %}
+            Deep-Dive Analyse für {{ ticker }}
+            {% endif %}
+        </h3>
+
+        <div class="comparison-section">
+            <h4>Vergleiche {{ ticker }} mit einer anderen Aktie (Achtung: Alle Aktien notieren in Währung der Heimatbörse!)</h4>
+            <div class="search-container">
+                <input
+                    type="text"
+                    id="searchInput"
+                    class="search-input"
+                    placeholder="Enter stock ticker (e.g.: AAPL)"
+                    aria-label="Enter comparison stock ticker"
+                />
+                <button id="searchButton" class="search-button">
+                    Compare
+                </button>
+            </div>
+            {% if compare %}
+            <p class="headline-center">Du vergleichst aktuell
+                <strong>{{ ticker }}</strong>{% if country %} ({{ country }}){% endif %}
+                mit
+                <strong>{{ compare }}</strong>{% if compare_country %} ({{ compare_country }}){% endif %}
+            </p>
+            {% endif %}
+        </div>
+
+        <div class="trend-explanation">
+            <h4>Trend & Prognose</h4>
+            <p>Gestrichelte Linien = Trend. Raute (&#9674;) = Prognose. Stern (&#9733;) = Metrik mit Trenddaten.</p>
+            <p><strong>Hinweis:</strong> Prognosen sind Schätzungen, keine Garantien. R²-Wert zeigt Qualität (0-1).</p>
+        </div>
+
+        <style>
+            @media (max-width: 768px) {
+                .trend-explanation p {
+                    margin: 5px 0;
+                    font-size: 0.85rem;
+                    line-height: 1.3;
+                }
+                .trend-explanation h4 {
+                    margin: 5px 0;
+                    font-size: 1rem;
+                }
+                .metric-select {
+                    max-width: 100%;
+                    font-size: 0.9rem;
+                    padding: 4px;
+                    text-overflow: ellipsis;
+                    overflow: hidden;
+                }
+                .metric-label {
+                    font-size: 0.9rem;
+                    margin-bottom: 4px;
+                    font-weight: 600;
+                }
+                select.metric-select option {
+                    font-size: 0.85rem;
+                }
+            }
+
+            .trend-details-button {
+                background-color: #f8f9fa;
+                border: 1px solid #ddd;
+                color: #555;
+                padding: 3px 8px;
+                font-size: 0.8rem;
+                border-radius: 4px;
+                cursor: pointer;
+                margin-top: 5px;
+            }
+
+            .trend-details-content {
+                margin-top: 8px;
+                padding-top: 8px;
+                border-top: 1px solid #eee;
+            }
+        </style>
+
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                const detailsToggle = document.getElementById('trend-details-toggle');
+                const detailsContent = document.getElementById('trend-details');
+
+                if (detailsToggle && detailsContent) {
+                    detailsToggle.addEventListener('click', function() {
+                        if (detailsContent.style.display === 'none') {
+                            detailsContent.style.display = 'block';
+                            detailsToggle.textContent = 'Weniger Details';
+                        } else {
+                            detailsContent.style.display = 'none';
+                            detailsToggle.textContent = 'Mehr Details';
+                        }
+                    });
+                }
+            });
+        </script>
+
+        <div class="chart-container">
+            <div class="chart-wrapper">
+                <label for="metricSelect1" class="metric-label">Income Statement:</label>
+                <select id="metricSelect1" class="metric-select">
+                    {% for metric in income_data[income_data|list|first].keys() %}
+                    <option value="{{ metric }}" {% if metric=="Total Revenue" %}selected{% endif %}>{{ metric }}</option>
+                    {% endfor %}
+                </select>
+                <canvas id="barChart1"></canvas>
+            </div>
+            <div class="chart-wrapper">
+                <label for="metricSelect2" class="metric-label">Cash Flow:</label>
+                <select id="metricSelect2" class="metric-select">
+                    {% for metric in cashflow_data[cashflow_data|list|first].keys() %}
+                    <option value="{{ metric }}" {% if metric=="Free Cash Flow" %}selected{% endif %}>{{ metric }}</option>
+                    {% endfor %}
+                </select>
+                <canvas id="barChart2"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+    <script>
+        // Data processing logic for the charts
+        const incomeData = {{ income_data | tojson }};
+        const cashflowData = {{ cashflow_data | tojson }};
+        const comparisonIncomeData = {{ comparison_income_data | tojson }};
+        const comparisonCashflowData = {{ comparison_cashflow_data | tojson }};
+        const comparisonTicker = "{{ compare }}";
+
+        // Function to calculate trend and predict next value
+        const calculateTrendAndPredict = (dates, values) => {
+            // Basic validation
+            if (!dates || !values || dates.length < 2 || values.length < 2) {
+                console.log('Not enough data points for trend calculation');
+                return { trend: null, prediction: null, nextDate: null };
+            }
+
+            // Filter out non-numeric values and create valid data points
+            const validPoints = [];
+            const validIndices = [];
+
+            dates.forEach((date, index) => {
+                const value = values[index];
+                // Check if value is a valid number
+                if (value !== null && value !== undefined && !isNaN(value) && isFinite(value)) {
+                    validPoints.push([index, value]);
+                    validIndices.push(index);
+                }
+            });
+
+            // Check if we have enough valid points after filtering
+            if (validPoints.length < 2) {
+                console.log('Not enough valid numeric data points for trend calculation');
+                return { trend: null, prediction: null, nextDate: null };
+            }
+
+            try {
+                // Calculate linear regression
+                const result = regression.linear(validPoints);
+                const slope = result.equation[0];
+                const intercept = result.equation[1];
+
+                // Calculate trend values for existing points (only for valid indices)
+                const trendValues = dates.map((_, index) => {
+                    // Only calculate trend for valid indices
+                    if (validIndices.includes(index)) {
+                        return slope * index + intercept;
+                    }
+                    return null; // Return null for invalid indices
+                });
+
+                // Predict next value
+                const nextIndex = dates.length;
+                const predictedValue = slope * nextIndex + intercept;
+
+                // Generate next date (assume annual data, increment year by 1)
+                const lastDate = dates[dates.length - 1];
+                const lastYear = parseInt(lastDate.split('-')[0]);
+                const nextDate = `${lastYear + 1}${lastDate.substring(4)}`;
+
+                // Check if the prediction makes sense (not extremely large or small)
+                const maxValue = Math.max(...validPoints.map(point => point[1]));
+                const minValue = Math.min(...validPoints.map(point => point[1]));
+                const valueRange = maxValue - minValue;
+
+                // If prediction is too far outside the range of existing values, it might be unreliable
+                if (predictedValue > maxValue + valueRange * 2 || predictedValue < minValue - valueRange * 2) {
+                    console.log('Prediction is outside reasonable range, might be unreliable');
+                }
+
+                return {
+                    trend: trendValues,
+                    prediction: predictedValue,
+                    nextDate: nextDate,
+                    equation: result.equation,
+                    r2: result.r2, // R-squared value to indicate fit quality
+                    validIndices: validIndices // Keep track of which indices were valid
+                };
+            } catch (error) {
+                console.error('Error calculating trend:', error);
+                return { trend: null, prediction: null, nextDate: null };
+            }
+        };
+
+        const processChartData = (data) => {
+            // Handle empty data
+            if (!data || Object.keys(data).length === 0) {
+                console.log('No data available for processing');
+                return {
+                    dates: [],
+                    chartData: {},
+                    trendData: {},
+                    predictions: {}
+                };
+            }
+
+            const dates = Object.keys(data).sort(); // Ensure dates are sorted chronologically
+            const chartData = {};
+            const trendData = {};
+            const predictions = {};
+
+            // First pass: collect all metrics from all dates
+            const allMetrics = new Set();
+            dates.forEach(date => {
+                const metrics = data[date] || {};
+                Object.keys(metrics).forEach(key => allMetrics.add(key));
+            });
+
+            // Initialize arrays for all metrics
+            allMetrics.forEach(metric => {
+                chartData[metric] = [];
+            });
+
+            // Second pass: fill in data for each metric, handling missing values
+            dates.forEach(date => {
+                const metrics = data[date] || {};
+                allMetrics.forEach(metric => {
+                    // Use null for missing values to maintain array length consistency
+                    const value = metrics[metric] !== undefined ? metrics[metric] : null;
+                    chartData[metric].push(value);
+                });
+            });
+
+            // Calculate trends and predictions for each metric
+            for (const [metric, values] of Object.entries(chartData)) {
+                try {
+                    // Skip metrics with no valid values
+                    if (!values.some(v => v !== null && v !== undefined && !isNaN(v) && isFinite(v))) {
+                        console.log(`Skipping trend calculation for ${metric} - no valid numeric values`);
+                        continue;
+                    }
+
+                    const result = calculateTrendAndPredict(dates, values);
+                    const { trend, prediction, nextDate, r2, validIndices } = result;
+
+                    if (trend && prediction !== null && nextDate) {
+                        // Only store trend data for metrics with valid predictions
+                        trendData[metric] = trend;
+                        predictions[metric] = {
+                            value: prediction,
+                            date: nextDate,
+                            r2: r2 || 0
+                        };
+
+                        // Log successful trend calculation
+                        console.log(`Calculated trend for ${metric} with R² = ${r2 || 'N/A'}, prediction: ${prediction}`);
+                    }
+                } catch (error) {
+                    console.error(`Error processing trend for ${metric}:`, error);
+                }
+            }
+
+            return { dates, chartData, trendData, predictions };
+        };
+
+        const {
+            dates: incomeDates,
+            chartData: incomeChartData,
+            trendData: incomeTrendData,
+            predictions: incomePredictions
+        } = processChartData(incomeData);
+
+        const {
+            dates: cashflowDates,
+            chartData: cashflowChartData,
+            trendData: cashflowTrendData,
+            predictions: cashflowPredictions
+        } = processChartData(cashflowData);
+
+        const {
+            dates: comparisonIncomeDates,
+            chartData: comparisonIncomeChartData,
+            trendData: comparisonIncomeTrendData,
+            predictions: comparisonIncomePredictions
+        } = processChartData(comparisonIncomeData);
+
+        const {
+            dates: comparisonCashflowDates,
+            chartData: comparisonCashflowChartData,
+            trendData: comparisonCashflowTrendData,
+            predictions: comparisonCashflowPredictions
+        } = processChartData(comparisonCashflowData);
+
+        const formatNumber = (num) => {
+            if (Math.abs(num) >= 1000000000) {
+                return (num / 1000000000).toFixed(1) + 'B';
+            } else if (Math.abs(num) >= 1000000) {
+                return (num / 1000000).toFixed(1) + 'M';
+            } else if (Math.abs(num) >= 1000) {
+                return (num / 1000).toFixed(1) + 'K';
+            } else {
+                return num.toString();
+            }
+        };
+
+        const createComparisonChart = (ctx, metric, primaryData, comparisonData, labels, primaryTrendData, comparisonTrendData, primaryPrediction, comparisonPrediction) => new Chart(ctx, {
+            type: 'bar',
+            data: {
+                // Add the prediction date to labels if we have valid predictions
+                labels: (primaryPrediction && primaryPrediction[metric]) ||
+                       (comparisonPrediction && comparisonPrediction[metric]) ?
+                    [...labels, '(' + ((primaryPrediction && primaryPrediction[metric]) ?
+                        primaryPrediction[metric].date :
+                        comparisonPrediction[metric].date) + ')'] :
+                    labels,
+                datasets: [
+                    // Primary data bars
+                    {
+                        label: `{{ ticker }}{% if country %} ({{ country }}){% endif %} - ${metric}`,
+                        data: primaryData[metric],
+                        backgroundColor: 'rgba(251, 188, 2, 0.7)',  // Gold color matching the site theme
+                        borderColor: 'rgba(251, 188, 2, 1)',
+                        borderWidth: 2,
+                        borderRadius: 4,
+                        type: 'bar'
+                    },
+                    // Primary trend line
+                    primaryTrendData && primaryTrendData[metric] ? {
+                        label: `{{ ticker }} - Trend`,
+                        data: primaryTrendData[metric],
+                        borderColor: 'rgba(251, 188, 2, 1)',
+                        borderWidth: 2,
+                        borderDash: [5, 5],
+                        fill: false,
+                        pointRadius: 0,
+                        type: 'line',
+                        order: 0,
+                        spanGaps: true, // Connect points across gaps (null values)
+                        tension: 0.1,   // Slight smoothing for better visualization
+                        hidden: false,  // Show the line
+                        showLine: true, // Show the line
+                        hideInLegend: true // Hide from legend
+                    } : null,
+                    // Primary prediction point
+                    primaryPrediction && primaryPrediction[metric] ? {
+                        label: `{{ ticker }} - Prognose`,
+                        data: [...Array(labels.length).fill(null), primaryPrediction[metric].value],
+                        backgroundColor: 'rgba(251, 188, 2, 0.9)',
+                        borderColor: 'rgba(251, 188, 2, 1)',
+                        borderWidth: 2,
+                        pointStyle: 'rectRot',
+                        pointRadius: 8,
+                        pointHoverRadius: 10,
+                        type: 'line',
+                        order: 0,
+                        hideInLegend: true // Hide from legend
+                    } : null,
+                    // Comparison data bars
+                    {
+                        label: `${comparisonTicker || 'No comparison'}{% if compare_country %} ({{ compare_country }}){% endif %} - ${metric}`,
+                        data: comparisonData[metric] || [],
+                        backgroundColor: 'rgba(54, 162, 235, 0.7)',  // Blue color for comparison
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 2,
+                        borderRadius: 4,
+                        type: 'bar'
+                    },
+                    // Comparison trend line
+                    comparisonTrendData && comparisonTrendData[metric] && comparisonTicker ? {
+                        label: `${comparisonTicker} - Trend`,
+                        data: comparisonTrendData[metric],
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 2,
+                        borderDash: [5, 5],
+                        fill: false,
+                        pointRadius: 0,
+                        type: 'line',
+                        order: 0,
+                        spanGaps: true, // Connect points across gaps (null values)
+                        tension: 0.1,   // Slight smoothing for better visualization
+                        hidden: false,  // Show the line
+                        showLine: true, // Show the line
+                        hideInLegend: true // Hide from legend
+                    } : null,
+                    // Comparison prediction point
+                    comparisonPrediction && comparisonPrediction[metric] && comparisonTicker ? {
+                        label: `${comparisonTicker} - Prognose`,
+                        data: [...Array(labels.length).fill(null), comparisonPrediction[metric].value],
+                        backgroundColor: 'rgba(54, 162, 235, 0.9)',
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 2,
+                        pointStyle: 'rectRot',
+                        pointRadius: 8,
+                        pointHoverRadius: 10,
+                        type: 'line',
+                        order: 0,
+                        hideInLegend: true // Hide from legend
+                    } : null
+                ].filter(dataset => dataset !== null) // Remove null datasets
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                layout: {
+                    padding: {
+                        left: window.innerWidth <= 480 ? 5 : 10,
+                        right: window.innerWidth <= 480 ? 5 : 10,
+                        top: window.innerWidth <= 480 ? 10 : 20,
+                        bottom: window.innerWidth <= 480 ? 5 : 10
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top',
+                        align: window.innerWidth <= 480 ? 'start' : 'center',
+                        labels: {
+                            boxWidth: window.innerWidth <= 480 ? 12 : 20,
+                            boxHeight: window.innerWidth <= 480 ? 12 : 20,
+                            font: {
+                                family: "'Poppins', sans-serif",
+                                size: window.innerWidth <= 480 ? 10 : 12
+                            },
+                            padding: window.innerWidth <= 480 ? 8 : 15,
+                            usePointStyle: true,
+                            pointStyle: 'circle',
+                            filter: function(legendItem, chartData) {
+                                // Filter out items with hideInLegend property
+                                const index = legendItem.datasetIndex;
+                                const dataset = chartData.datasets[index];
+                                return !dataset.hideInLegend;
+                            }
+                        }
+                    },
+                    tooltip: {
+                        enabled: true,
+                        backgroundColor: 'rgba(0, 0, 0, 0.85)',
+                        titleFont: {
+                            family: "'Poppins', sans-serif",
+                            size: window.innerWidth <= 480 ? 12 : 14,
+                            weight: 'bold'
+                        },
+                        bodyFont: {
+                            family: "'Poppins', sans-serif",
+                            size: window.innerWidth <= 480 ? 11 : 13
+                        },
+                        padding: window.innerWidth <= 480 ? 8 : 12,
+                        cornerRadius: 6,
+                        displayColors: true,
+                        usePointStyle: true,
+                        boxWidth: window.innerWidth <= 480 ? 8 : 10,
+                        boxHeight: window.innerWidth <= 480 ? 8 : 10,
+                        callbacks: {
+                            title: (tooltipItems) => {
+                                // Shorten the title on mobile
+                                if (window.innerWidth <= 480) {
+                                    return tooltipItems[0].label;
+                                }
+                                return tooltipItems[0].label;
+                            },
+                            label: (context) => {
+                                // Skip null values
+                                if (context.raw === null || context.raw === undefined || isNaN(context.raw)) {
+                                    return null;
+                                }
+
+                                // Determine dataset type based on index
+                                // Note: Dataset indices can vary depending on which datasets are present
+                                const datasets = context.chart.data.datasets;
+                                const currentDataset = datasets[context.datasetIndex];
+
+                                // Check dataset type by its properties
+                                const isPrediction = currentDataset.pointStyle === 'rectRot';
+                                const isTrend = currentDataset.borderDash && currentDataset.borderDash.length > 0;
+                                const isPrimaryDataset = currentDataset.backgroundColor &&
+                                                       currentDataset.backgroundColor.includes('251, 188, 2');
+
+                                if (isPrediction) {
+                                    // Get the R² value for the prediction
+                                    let r2 = 0;
+                                    if (isPrimaryDataset && primaryPrediction && primaryPrediction[metric]) {
+                                        r2 = primaryPrediction[metric].r2 || 0;
+                                    } else if (comparisonPrediction && comparisonPrediction[metric]) {
+                                        r2 = comparisonPrediction[metric].r2 || 0;
+                                    }
+
+                                    // Format R² value - handle potential NaN
+                                    const r2Display = !isNaN(r2) ? r2.toFixed(2) : 'N/A';
+
+                                    // Get the prediction date
+                                    let predictionDate = '';
+                                    if (isPrimaryDataset && primaryPrediction && primaryPrediction[metric]) {
+                                        predictionDate = primaryPrediction[metric].date;
+                                    } else if (comparisonPrediction && comparisonPrediction[metric]) {
+                                        predictionDate = comparisonPrediction[metric].date;
+                                    }
+
+                                    return [
+                                        `Prognostizierter Wert für ${predictionDate}: ${formatNumber(context.raw)}`,
+                                        `Basierend auf linearem Trend (R² = ${r2Display})`,
+                                        `Hinweis: Dies ist eine Schätzung, keine Garantie`
+                                    ];
+                                } else if (isTrend) {
+                                    return `Trendlinie: ${formatNumber(context.raw)}`;
+                                } else {
+                                    return `Wert: ${formatNumber(context.raw)}`;
+                                }
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        title: {
+                            display: window.innerWidth > 480, // Hide title on small screens
+                            text: 'Date',
+                            font: {
+                                family: "'Poppins', sans-serif",
+                                size: window.innerWidth <= 480 ? 12 : 14,
+                                weight: 'bold'
+                            },
+                            padding: {top: 5, bottom: 5}
+                        },
+                        ticks: {
+                            maxRotation: 45, // Rotate labels for better fit
+                            minRotation: 45, // Ensure consistent rotation
+                            autoSkip: true, // Skip labels that don't fit
+                            maxTicksLimit: window.innerWidth <= 480 ? 4 : 8, // Limit number of ticks on mobile
+                            font: {
+                                family: "'Poppins', sans-serif",
+                                size: window.innerWidth <= 480 ? 10 : 12 // Smaller font on mobile
+                            },
+                            padding: window.innerWidth <= 480 ? 0 : 5 // Reduce padding on mobile
+                        },
+                        grid: {
+                            display: false
+                        }
+                    },
+                    y: {
+                        title: {
+                            display: window.innerWidth > 480, // Hide title on small screens
+                            text: 'Value',
+                            font: {
+                                family: "'Poppins', sans-serif",
+                                size: window.innerWidth <= 480 ? 12 : 14,
+                                weight: 'bold'
+                            },
+                            padding: {top: 5, bottom: 5}
+                        },
+                        beginAtZero: true,
+                        ticks: {
+                            font: {
+                                family: "'Poppins', sans-serif",
+                                size: window.innerWidth <= 480 ? 10 : 12 // Smaller font on mobile
+                            },
+                            callback: (value) => formatNumber(value),
+                            maxTicksLimit: window.innerWidth <= 480 ? 6 : 8, // Limit number of ticks on mobile
+                            padding: window.innerWidth <= 480 ? 0 : 5 // Reduce padding on mobile
+                        },
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)',
+                            drawBorder: false
+                        }
+                    }
+                },
+                animation: {
+                    duration: 1000,
+                    easing: 'easeOutQuart'
+                }
+            }
+        });
+
+        // Function to reset canvas to prevent growing height issue
+        const resetCanvas = (canvasId) => {
+            const canvas = document.getElementById(canvasId);
+            const parent = canvas.parentNode;
+            const wrapper = parent.closest('.chart-wrapper');
+
+            // Get the computed style to determine the proper height
+            const computedStyle = window.getComputedStyle(canvas);
+            let canvasHeight = parseInt(computedStyle.height);
+
+            // Set default height based on screen size if we can't determine it
+            if (!canvasHeight || isNaN(canvasHeight)) {
+                if (window.innerWidth <= 480) {
+                    canvasHeight = 250; // Increased height for better visibility on mobile
+                } else if (window.innerWidth <= 768) {
+                    canvasHeight = 200;
+                } else if (window.innerWidth <= 896) {
+                    canvasHeight = 250;
+                } else {
+                    canvasHeight = 300;
+                }
+            }
+
+            // For iPhone and small mobile devices, ensure minimum height
+            if (window.innerWidth <= 480 && canvasHeight < 250) {
+                canvasHeight = 250;
+            }
+
+            // Create a new canvas element with fixed dimensions
+            const newCanvas = document.createElement('canvas');
+            newCanvas.id = canvasId;
+            newCanvas.style.width = '100%';
+            newCanvas.style.height = `${canvasHeight}px`;
+
+            // Replace the old canvas with the new one
+            parent.replaceChild(newCanvas, canvas);
+
+            // Force the wrapper to maintain its height
+            if (wrapper) {
+                // Add extra padding for mobile devices to ensure enough space
+                const extraPadding = window.innerWidth <= 480 ? 100 : 80;
+                wrapper.style.minHeight = `${canvasHeight + extraPadding}px`;
+
+                // For iPhone, ensure the wrapper has enough width
+                if (window.innerWidth <= 480) {
+                    wrapper.style.width = '100%';
+                    wrapper.style.maxWidth = '100%';
+                    wrapper.style.overflowX = 'hidden'; // Prevent horizontal scrolling
+                }
+            }
+
+            return newCanvas.getContext('2d');
+        };
+
+        // Initialize charts
+        const defaultMetrics = ["Total Revenue", "Free Cash Flow"];
+        const primaryDataSets = [incomeChartData, cashflowChartData];
+        const comparisonDataSets = [comparisonIncomeChartData, comparisonCashflowChartData];
+        const chartDates = [incomeDates, cashflowDates];
+        let comparisonCharts = [];
+        let chartContexts = [];
+
+        // Function to update a chart with proper canvas reset
+        const updateChart = (chartIndex, metric) => {
+            // If there's an existing chart, destroy it first
+            if (comparisonCharts[chartIndex]) {
+                comparisonCharts[chartIndex].destroy();
+            }
+
+            // Reset the canvas to prevent growing height
+            const canvasId = `barChart${chartIndex + 1}`;
+            const ctx = resetCanvas(canvasId);
+            chartContexts[chartIndex] = ctx;
+
+            // Create a new chart with trend data and predictions
+            comparisonCharts[chartIndex] = createComparisonChart(
+                ctx,
+                metric,
+                primaryDataSets[chartIndex],
+                comparisonDataSets[chartIndex],
+                chartDates[chartIndex],
+                chartIndex === 0 ? incomeTrendData : cashflowTrendData,
+                chartIndex === 0 ? comparisonIncomeTrendData : comparisonCashflowTrendData,
+                chartIndex === 0 ? incomePredictions : cashflowPredictions,
+                chartIndex === 0 ? comparisonIncomePredictions : comparisonCashflowPredictions
+            );
+
+            return comparisonCharts[chartIndex];
+        };
+
+        // Add debug info to console
+        console.log('Income metrics with trend data:', Object.keys(incomeTrendData));
+        console.log('Cashflow metrics with trend data:', Object.keys(cashflowTrendData));
+
+        // Initialize all charts
+        for (let i = 0; i < 2; i++) {
+            updateChart(i, defaultMetrics[i]);
+        }
+
+        // Update charts when metrics are selected
+        const metricSelectors = [
+            document.getElementById('metricSelect1'),
+            document.getElementById('metricSelect2'),
+        ];
+
+        // Function to mark metrics that have trend data available
+        const markMetricsWithTrend = () => {
+            const trendDataSets = [incomeTrendData, cashflowTrendData];
+
+            metricSelectors.forEach((selector, index) => {
+                // Get the metrics that have trend data for this selector
+                const metricsWithTrend = Object.keys(trendDataSets[index] || {});
+
+                // Update each option to indicate if trend data is available
+                Array.from(selector.options).forEach(option => {
+                    const metricName = option.value;
+                    if (metricsWithTrend.includes(metricName)) {
+                        // Add a star to indicate trend data is available
+                        if (!option.text.endsWith(' ★')) {
+                            option.text = option.text + ' ★';
+                        }
+                    }
+                });
+            });
+        };
+
+        metricSelectors.forEach((selector, index) => {
+            selector.addEventListener('change', function () {
+                const selectedMetric = this.value;
+                updateChart(index, selectedMetric);
+            });
+        });
+
+        // Mark metrics with trend data after initialization
+        setTimeout(markMetricsWithTrend, 500);
+
+        // Enhanced search functionality with feedback
+        const searchInput = document.getElementById('searchInput');
+        const searchButton = document.getElementById('searchButton');
+
+        // Add loading state for better UX
+        const setLoadingState = (isLoading) => {
+            if (isLoading) {
+                searchButton.textContent = 'Loading...';
+                searchButton.disabled = true;
+                searchButton.style.opacity = '0.7';
+                searchInput.disabled = true;
+            } else {
+                searchButton.textContent = 'Compare';
+                searchButton.disabled = false;
+                searchButton.style.opacity = '1';
+                searchInput.disabled = false;
+            }
+        };
+
+        // Handle search button click
+        searchButton.addEventListener('click', function() {
+            performSearch();
+        });
+
+        // Handle Enter key press in search input
+        searchInput.addEventListener('keydown', function(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                performSearch();
+            }
+        });
+
+        // Focus the search input when page loads for better UX
+        window.addEventListener('load', function() {
+            // Only focus if there's no comparison ticker yet
+            if (!"{{ compare }}") {
+                setTimeout(() => searchInput.focus(), 500);
+            }
+        });
+
+        // Handle window resize to maintain chart dimensions
+        let resizeTimeout;
+        window.addEventListener('resize', function() {
+            // Debounce the resize event to prevent excessive redraws
+            clearTimeout(resizeTimeout);
+            resizeTimeout = setTimeout(() => {
+                // Redraw all charts with current metrics when window is resized
+                metricSelectors.forEach((selector, index) => {
+                    const selectedMetric = selector.value;
+                    updateChart(index, selectedMetric);
+                });
+            }, 250); // Wait 250ms after resize ends before redrawing
+        });
+
+        // Perform the search with validation and feedback
+        const performSearch = () => {
+            const baseStock = "{{ ticker }}"; // The currently displayed stock
+            const searchTicker = searchInput.value.trim().toUpperCase();
+
+            // Don't allow comparing with the same stock
+            if (searchTicker === baseStock) {
+                showFeedback('Cannot compare a stock with itself');
+                return;
+            }
+
+            // Validate input
+            if (!searchTicker) {
+                showFeedback('Please enter a stock ticker');
+                return;
+            }
+
+            // Simple ticker format validation (basic pattern check)
+            const tickerPattern = /^[A-Z0-9.]{1,10}$/;
+            if (!tickerPattern.test(searchTicker)) {
+                showFeedback('Please enter a valid stock ticker format');
+                return;
+            }
+
+            // Set loading state and redirect
+            setLoadingState(true);
+            window.location.href = `/${baseStock}?compare=${searchTicker}`;
+        };
+
+        // Show feedback message
+        const showFeedback = (message) => {
+            // Check if feedback element already exists
+            let feedbackEl = document.getElementById('search-feedback');
+
+            // Create if it doesn't exist
+            if (!feedbackEl) {
+                feedbackEl = document.createElement('div');
+                feedbackEl.id = 'search-feedback';
+                feedbackEl.style.color = '#d9534f';
+                feedbackEl.style.marginTop = '10px';
+                feedbackEl.style.fontSize = '0.9rem';
+                feedbackEl.style.textAlign = 'center';
+                searchInput.parentNode.appendChild(feedbackEl);
+            }
+
+            // Set message and fade out after delay
+            feedbackEl.textContent = message;
+            feedbackEl.style.opacity = '1';
+
+            setTimeout(() => {
+                feedbackEl.style.opacity = '0';
+                feedbackEl.style.transition = 'opacity 0.5s';
+            }, 3000);
+        };
+    </script>
+
+
+{% endblock %}

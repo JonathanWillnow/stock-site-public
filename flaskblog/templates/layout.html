@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <!-- Required meta tags -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <meta name="description" content="{{ description }}">
+  <meta name="keywords" content="Aktien, BAQS, Beste Aktien, Qualitätsscore, Aktienanalyse, Aktienscreening, Aktienscreener, Aktienmarkt, Börse, Investieren, Finanzen">
+  <meta name="author" content="BesteAktien">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="{{ request.url }}">
+
+  <!-- Open Graph / Facebook -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{ request.url }}">
+  <meta property="og:title" content="{% if title %}BesteAktien - {{ title }}{% else %}BesteAktien{% endif %}">
+  <meta property="og:description" content="{{ description }}">
+  <meta property="og:image" content="{{ url_for('static', filename='pics/baqs_logo_2.png', _external=True) }}">
+
+  <!-- Twitter -->
+  <meta property="twitter:card" content="summary_large_image">
+  <meta property="twitter:url" content="{{ request.url }}">
+  <meta property="twitter:title" content="{% if title %}BesteAktien - {{ title }}{% else %}BesteAktien{% endif %}">
+  <meta property="twitter:description" content="{{ description }}">
+  <meta property="twitter:image" content="{{ url_for('static', filename='pics/baqs_logo_2.png', _external=True) }}">
+
+  <script src="https://kit.fontawesome.com/7a06baac25.js" crossorigin="anonymous"></script>
+
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-57HPBTZ7Q2"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    gtag('config', 'G-57HPBTZ7Q2');
+  </script>
+
+
+  <!-- Bootstrap CSS -->
+   <!-- Tabulator CSS -->
+<link href="https://cdn.jsdelivr.net/npm/tabulator-tables@5.0.8/dist/css/tabulator.min.css" rel="stylesheet">
+
+<!-- Tabulator JS -->
+<script src="https://cdn.jsdelivr.net/npm/tabulator-tables@5.0.8/dist/js/tabulator.min.js"></script>
+
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/tabulator/5.0.7/css/tabulator.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css"
+    integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm" crossorigin="anonymous">
+  <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='css/main.css') }}">
+  <link href="https://unpkg.com/gridjs/dist/theme/mermaid.min.css" rel="stylesheet" />
+  <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
+  {% if title %}
+  <title>BesteAktien - {{ title }} | Aktienanalyse mit dem BAQS Score</title>
+  {% else %}
+  <title>BesteAktien | Aktienanalyse und Screening mit dem BAQS Qualitätsscore</title>
+  {% endif %}
+
+  {% include 'structured_data.html' %}
+</head>
+
+<body>
+  <header class="site-header">
+    <nav class="navbar py-3 navbar-expand-xl navbar-dark bg-steel fixed-top">
+
+      <a class="navbar-brand mr-6" href="/"><img class="title-img" src="/static/pics/baqs_logo_w.png" alt="baqs_logo_w"></a>
+      <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarToggle"
+        aria-controls="navbarToggle" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarToggle">
+        <div class="navbar-nav mr-auto">
+
+          <a class="nav-item nav-link" href="{{ url_for('main.tools') }}">BesteTools</a>
+          <a class="nav-item nav-link" href="{{ url_for('ideafactory.ideen') }}">BesteIdeen</a>
+          <a class="nav-item nav-link" href="{{ url_for('ideafactory.baqs_hist') }}">BAQS Historie</a>
+          <a class="nav-item nav-link" href="{{ url_for('ideafactory.baqs_wp') }}">BAQS Paper</a>
+          <a class="nav-item nav-link" href="{{ url_for('ideafactory.baqs_kennzahlen') }}">BAQS Kennzahlen</a>
+
+        </div>
+        <!-- Navbar Right Side -->
+        <div class="navbar-nav">
+          {% if current_user.is_authenticated %}
+          <a class="nav-item nav-link" href="{{ url_for('users.account') }}">Account</a>
+          <a class="nav-item nav-link" href="{{ url_for('users.logout') }}">Logout</a>
+          {% else %}
+          <a class="nav-item nav-link" href="https://www.linktr.ee/Bestcapitalinvest">Unterstütze uns</span></a>
+
+          <!-- <a class="nav-item nav-link" href="{{ url_for('users.login') }}">Login</a> -->
+          <!-- <a class="nav-item nav-link" href="{{ url_for('users.register') }}">Registrierung</a> -->
+          {% endif %}
+        </div>
+      </div>
+
+    </nav>
+  </header>
+  <main role="main">
+    <div class="row white">
+      <div class="col-md-12 ">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">
+          {{ message }}
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+        {% block script %}{% endblock %}
+      </div>
+    </div>
+  </main>
+  <footer>
+    <div class="footer-basic bg-steel">
+
+      <div class="social">
+        <a href="https://www.bestcapitalinvest.de//"><i class="fa fa-globe"></i></a>
+        <a href="https://www.instagram.com/best.capital.invest/"><i class="fab fa-instagram"></i></a>
+        <a href="https://www.wikifolio.com/de/de/w/wfbahqualy#tradingidea"><i class="fa fa-globe"></i></a>
+      </div>
+      <div class="social">
+        <a href="https://www.linktr.ee/besteaktien"><i class="fa fa-gift"></i></a>
+      </div>
+      <ul class="list-inline">
+        <li class="list-inline-item"><a class="nav-item nav-link" href="{{ url_for('main.landing') }}">Home</a></li>
+        <li class="list-inline-item"><a class="nav-item nav-link"
+            href="{{ url_for('main.disclaimer') }}">Risikohinweis</a></li>
+        <li class="list-inline-item"><a class="nav-item nav-link" href="{{ url_for('main.about') }}">Impressum</a></li>
+        <!-- <li class="list-inline-item"><a class="nav-item nav-link" href="{{ url_for('main.about') }}">Impressum</a></li> -->
+
+      </ul>
+
+      <p class="copyright"><span class="text-span-3-gold">BesteAktien</span> ©2025</p>
+
+    </div>
+  </footer>
+
+
+  <!-- Optional JavaScript -->
+  <!-- jQuery first, then Popper.js, then Bootstrap JS -->
+  <script src="https://code.jquery.com/jquery-3.2.1.slim.min.js"
+    integrity="sha384-KJ3o2DKtIkvYIK3UENzmM7KCkRr/rE9/Qpg6aAZGJwFDMVNA/GpGFF93hXpG5KkN"
+    crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.12.9/umd/popper.min.js"
+    integrity="sha384-ApNbgh9B+Y1QKtv3Rn7W3mgPxhU9K/ScQsAP7hUibX39j7fakFPskvXusvfa0b4Q"
+    crossorigin="anonymous"></script>
+  <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js"
+    integrity="sha384-JZR6Spejh4U02d8jOt6vLEHfe/JQGiRRSQQxSfFWpi1MquVdAyjUar5+76PVCmYl"
+    crossorigin="anonymous"></script>
+</body>
+
+</html>

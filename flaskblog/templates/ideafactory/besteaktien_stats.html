@@ -1,0 +1,109 @@
+{% extends "layout.html" %}
+{% block content %}
+<!-- Tabulator Stylesheet -->
+<link href="https://cdn.jsdelivr.net/npm/tabulator-tables@5.0.8/dist/css/tabulator.min.css" rel="stylesheet">
+<!-- Link to custom CSS for this page -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/besteaktien_stats.css') }}">
+<div class="full-width">
+  <div class="media-body headline-center">
+    <div class="media-body headline-center mobileHide">
+      <h2 class="heading headline-center black-col">
+        Die Historie des <br /><img width=50% src="/static/pics/baqs_logo_2.png" alt="baqs_logo2"><br />
+      </h2>
+    </div>
+
+    <div class="media-body headline-center desktopHide">
+      <img width=100% src="/static/pics/baqs_logo_2.png" alt="baqs_logo2">
+    </div>
+
+    <div class="media-body">
+      <div class="row full-width">
+        <p align="left">
+          Finde die besten Aktien mit dem <b><span class="text-span-3-gold">BAQS</span></b>.
+          Du willst mehr über uns erfahren oder die <a href="{{ url_for('main.tools') }}"><b><span
+                class="text-span-3-gold">Tools</span></b></a> kennenlernen welche wir nutzten?
+          Dich interessiert alles rund um den <a href="{{ url_for('ideafactory.baqs_wp') }}"><b><span
+                class="text-span-3-gold">BAQS</span></b></a>? Wir helfen gerne weiter.
+        </p>
+      </div>
+
+      <div class="row full-width">
+        {% if current_user.is_admin == 1 %}
+        <p align="left">
+          Hi {{ current_user.username }}, <a href="{{ url_for('main.download') }}">hier</a> geht es zum Download der
+          Daten.
+        </p>
+        {% endif %}
+      </div>
+
+        <div class="footer-basic">
+          <ul class="list-inline center">
+            <li class="list-inline-item black-col"><a href="https://www.instagram.com/best.capital.invest/"><img
+                  class="center rounded-circle affiliate-img"
+                  src="/static/pics/5296765_camera_instagram_instagram logo_icon.png" alt="Instagram">
+                <p class="mobileHide center">Instagram </p>
+              </a>
+            </li>
+            <li class="list-inline-item black-col"><a href="https://www.bestcapitalinvest.de/"><img
+                  class="center rounded-circle affiliate-img" src="/static/pics/bestcapital.png" alt="bestcapital">
+                <p class="mobileHide center"> bestcapital</p>
+              </a>
+            </li>
+            <li class="list-inline-item black-col"><a href="https://aktien.guide/?afmc=besteaktien"><img
+                  class="center rounded-circle affiliate-img"
+                  src="data:image/png;base64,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">
+                <p class="mobileHide">aktien.guide</p>
+              </a>
+            </li>
+            <li class="list-inline-item black-col"><a
+                href="https://c.tmtarget.com/?a=9d6rfr&i=sl6rv4&r=https%3A%2F%2Fwww.wikifolio.com%2Fde%2Fde%2Fw%2Fwfbahqualy"><img
+                  class="center rounded-circle affiliate-img" src="/static/pics/wikifolio.png" alt="AktienGuide">
+                <p class="mobileHide">Wikifolio</p>
+              </a>
+            </li>
+            <li class="list-inline-item black-col"><a href="https://www.qhkv6trk.com/cmp/518JJQ/HXP6K/"><img
+                  class="center rounded-circle affiliate-img" src="/static/pics/getquin.png" alt="getquin">
+                <p class="mobileHide">getquin</p>
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Tabulator Tabelle -->
+        <div id="example-table"></div>
+
+        <!-- Comments für BAQS -->
+        <p align="left">
+          Wir garantieren nicht für Vollständigkeit und Richtigkeit der Daten (siehe
+          <a href="{{ url_for('main.disclaimer') }}">Risikohinweis</a>). Unser Partner* <a
+            href="https://aktien.guide/?afmc=besteaktien">aktien.guide</a> ist nicht für die Daten verantwortlich.
+          Der Übersicht zu Gunsten werden nur Unternehmen mit einem BAQS &ge; 2 und einer Marktkapitalisierung &gt; 2.5
+          Milliarden angezeigt.
+      </div>
+      <small>
+        <p align="left">Der BAQS ist ein 12-Punkte-Score und berücksichtigt den Trend, die 5-Jahreshistorie sowie eine
+          Kombination weiterer Kennzahlen wie KGV, Umsatz, Gewinn,
+          Eigenkapital, Ausschüttungsquote sowie das erwartete Gewinnwachstum und PEG-Ratio (mehr infos siehe <a
+            href="{{ url_for('ideafactory.baqs_wp') }}"><b><span class="text-span-3-gold">hier</span></b></a>).
+          BAQS sind dynamische Scores. Unsere BAQS werden jeden Montag um 20.00 für euch neu errechnet. Das Feld
+          &Delta;BAQS (Filter Alles) zeigt euch dabei die wöchentliche Veränderung des Scores an.
+          <br /> <br />
+          * Affiliate Partnerschaft mit dem <a href="https://aktien.guide/?afmc=besteaktien">aktien.guide</a>
+    </div>
+    </p></small>
+    <br /><br />
+  </div>
+
+  <!-- Tabulator und jQuery -->
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tabulator-tables@5.0.8/dist/js/tabulator.min.js"></script>
+
+  <!-- Pass data to external JavaScript file -->
+  <script>
+    var tableData = {{ data | tojson | replace('null', '-') }};
+  </script>
+
+  <!-- Link to custom JavaScript for this page -->
+  <script src="{{ url_for('static', filename='js/besteaktien_stats.js') }}"></script>
+
+{% endblock %}

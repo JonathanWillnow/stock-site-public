@@ -1,0 +1,87 @@
+body {
+  font-family: 'Roboto', sans-serif;
+  margin: 0;
+  padding: 0;
+  background-color: #f4f4f9;
+  color: #333;
+}
+
+#example-table {
+  margin: 20px auto;
+  width: 100%;
+  background-color: white;
+  border-radius: 10px;
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
+}
+
+.tabulator {
+  font-size: 14px;
+  border-collapse: collapse;
+
+}
+
+/* Header - goldener Hintergrund mit schwarzer Schrift */
+.tabulator-header {
+  background-color: #FBBC02 !important;
+  color: #000 !important;
+  font-weight: bold;
+  letter-spacing: 1px;
+  font-size: 14px;
+  text-align: center;
+}
+
+/* Abwechselnde Zeilenfarbe für die Tabellenreihe */
+.tabulator-row:nth-child(odd) {
+  background-color: #f9f9f9;
+}
+
+.tabulator-row:nth-child(even) {
+  background-color: #ffffff;
+}
+
+/* Tabelle Zellen */
+.tabulator-cell {
+  padding: 12px 15px;
+  text-align: center;
+  font-size: 14px;
+  border-bottom: 1px solid #ddd;
+}
+
+.tabulator-cell:hover {
+  background-color: #f1f1f1;
+}
+
+/* Footer-Bereich der Tabelle */
+.tabulator-footer {
+  background-color: #f4f4f9;
+  text-align: center;
+  padding: 10px;
+  font-size: 14px;
+  color: #751f1f;
+}
+
+/* Paginierung */
+.tabulator-paginator {
+  margin-top: 10px;
+  display: flex;
+  justify-content: center;
+}
+
+.tabulator-paginator .page {
+  margin: 0 5px;
+  padding: 6px 12px;
+  background-color: #4A90E2;
+  color: white;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.tabulator-paginator .page:hover {
+  background-color: #357ABD;
+}
+
+.chart-icon {
+  width: 25px;
+  height: 25px;
+}

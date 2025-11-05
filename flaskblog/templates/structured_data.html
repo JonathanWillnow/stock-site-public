@@ -1,0 +1,34 @@
+{% if ticker %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FinancialProduct",
+  "name": "{{ ticker }} Aktie",
+  "description": "Detaillierte Finanzanalyse für {{ ticker }}. Einkommenserklärung, Cashflow-Analyse und Vergleichsdaten für fundierte Investitionsentscheidungen.",
+  "url": "{{ request.url }}",
+  "provider": {
+    "@type": "Organization",
+    "name": "BesteAktien",
+    "url": "https://besteaktien.net"
+  },
+  "category": "Aktienanalyse"
+}
+</script>
+{% endif %}
+
+{% if title == 'BAQS' %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "name": "BesteAktien - BAQS Score",
+  "description": "Der BAQS ist ein 12-Punkte-Score und berücksichtigt den Trend, die 5-Jahreshistorie sowie eine Kombination weiterer Kennzahlen wie KGV, Umsatz, Gewinn, Eigenkapital, Ausschüttungsquote sowie das erwartete Gewinnwachstum und PEG-Ratio",
+  "url": "{{ request.url }}",
+  "publisher": {
+    "@type": "Organization",
+    "name": "BesteAktien",
+    "url": "https://besteaktien.net"
+  }
+}
+</script>
+{% endif %}

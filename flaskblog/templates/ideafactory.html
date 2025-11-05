@@ -1,0 +1,55 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container11">
+    <section class="container__section11">
+        <div class="full-width">
+            <h2 class="heading headline-center black-col"> Die besten
+                  <br /><span class="text-span-3-gold"> Informationen zum</span>
+                
+        </div>
+        <div class="media-body headline-center mobileHide">
+            <img width = 50% src="/static/pics/baqs_logo_2.png", alt="baqs_logo">
+        </div>
+             
+        <div class = "media-body headline-center desktopHide"><img width = 90% src="/static/pics/baqs_logo_2.png" alt="baqs_Logo2"></div>
+    </h2>
+            <div class="cards headline-center">
+                <!-- A card with given width -->
+                <div class="cards__item ">
+                    <article class="media content-section bg-gold-stripes-cards">
+                        <div class="media-body">
+                            
+                            <div class="article-metadata">
+                                <h4><a class="nav-item nav-link" href="{{ url_for('ideafactory.baqs_wp') }}"><span
+                                            class="text-span-3">BAQS White Paper</span></a></h3>
+                                            Unser Whitepaper
+                            </div>                       
+                        </div>
+                    </article>
+                </div>
+
+                <div class="cards__item ">
+                    <article class="media content-section bg-gold-stripes-cards">
+                        <div class="media-body">
+                            
+                            <div class="article-metadata">
+                                <h4><a class="nav-item nav-link" href="{{ url_for('ideafactory.baqs_kennzahlen') }}"><span
+                                            class="text-span-3">Mehr als nur Nummern!</span></a></h3>
+                                            Unsere Kennzahlen
+                            </div> 
+                        </div>
+                    </article>
+                </div>
+        
+            </div>
+           
+        </div>
+        </br>
+        </br>
+
+
+    </section>
+
+</div>
+
+{% endblock content %}

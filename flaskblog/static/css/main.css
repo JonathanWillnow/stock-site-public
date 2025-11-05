@@ -1,0 +1,272 @@
+body {
+  background: #ffffff;
+  color: #333333;
+  margin-top: 4rem;
+}
+h2 {
+  font-size: 40px;
+}
+h3 {
+  font-size: 30px;
+}
+h4 {
+  font-size: 20px;
+}
+
+* {
+  font-family: 'Poppins', sans-serif;
+ }
+
+.black-col {
+  color: #444444;
+}
+.white-col {
+  color: #ffffff;
+}
+
+.full-width {
+  width: 85vw;
+  position: relative;
+  left: 50%;
+  right: 50%;
+  margin-left: -42.5vw;
+  margin-right: -42.5vw;
+}
+
+.bg-steel {
+  background-color: #111518
+}
+
+.site-header .navbar-nav .nav-link {
+  color: #cbd5db;
+
+}
+
+.site-header .navbar-nav .nav-link:hover {
+  color: #b1bb22;
+}
+
+.content-section {
+  padding: 10px 10px;
+  border: 1px solid #dddddd;
+  border-radius: 3px;
+  margin-bottom: 20px;
+}
+
+.article-metadata {
+  padding-bottom: 1px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid #e3e3e3
+}
+
+.article-metadata a:hover {
+  color: #333;
+  text-decoration: none;
+}
+
+.account-img {
+  height: 140px;
+  width: 140px;
+  margin-right: 20px;
+  margin-bottom: 16px;
+}
+
+.affiliate-img {
+  height: 40px;
+  width: 40px;
+  margin-right: -5px;
+}
+
+.title-img {
+  height: 40px;
+  width: auto;
+}
+
+.account-heading {
+  font-size: 2.5rem;
+}
+
+.container__section11 {
+  /* Take full size */
+  height: 950px;
+  width: 100%;
+  background: #ffffff;
+  /* Stick to the top */
+  position: sticky;
+  top: 0;
+}
+.bg-grey-stripes {
+  /* https://blog.prototypr.io/css-only-multi-color-backgrounds-4d96a5569a20 */
+  color: #fff;
+  background: -webkit-linear-gradient(110deg, #eae7eb 40%, rgba(0, 0, 0, 0) 30%), -webkit-radial-gradient(farthest-corner at 0% 0%, #bfbdc0 70%, #ffffff 70%);
+  background: -o-linear-gradient(110deg, #e0dee0 40%, rgba(0, 0, 0, 0) 30%), -o-radial-gradient(farthest-corner at 0% 0%, #f2eff5 70%, #ffffff 70%);
+  background: -moz-linear-gradient(110deg, #e7e7e7 40%, rgba(0, 0, 0, 0) 30%), -moz-radial-gradient(farthest-corner at 0% 0%, #ffffff 70%, #adadad 70%);
+  background: linear-gradient(110deg, #dbdbdb 40%, rgba(0, 0, 0, 0) 30%), radial-gradient(farthest-corner at 0% 0%, #cecece 70%, #ffffff 70%);
+}
+.bg-gold-stripes-cards {
+  /* https://blog.prototypr.io/css-only-multi-color-backgrounds-4d96a5569a20 */
+  color: #fff;
+  background: linear-gradient(110deg, #ececec 30%, #FBBC02 30%, #ffffff 95%);
+}
+
+.white {
+  background: #ffffff;
+}
+.container__section22 {
+  /* Take full size */
+  height: 950px;
+  width: 100%;
+  background: #4f5255;
+  /* Stick to the top */
+  position: sticky;
+  top: 0;
+}
+
+.text-span-3 {
+  padding-left:  auto;
+  color: #000000;
+}
+
+.text-span-3-gold {
+  padding-left:  auto;
+  color: #FBBC02;
+}
+
+.headline-center {
+
+  padding-top: 50px;
+  text-align: center;
+  margin-bottom: 20px;
+}
+.custom-padding {
+  padding-left: 30px;
+}
+.footer-basic {
+  padding:40px 0;
+  color:#ffffff;
+}
+
+
+.footer-basic ul {
+  padding:0;
+  list-style:none;
+  text-align:center;
+  font-size:18px;
+  line-height:1.6;
+  margin-bottom:0;
+}
+
+.footer-basic li {
+  padding:0 10px;
+}
+
+.footer-basic ul a {
+  color:inherit;
+  text-decoration:none;
+  opacity:0.8;
+}
+
+.footer-basic ul a:hover {
+  opacity:1;
+}
+
+.footer-basic .social {
+  text-align:center;
+  padding-bottom:25px;
+}
+
+.footer-basic .social > a {
+  font-size:24px;
+  width:40px;
+  height:40px;
+  line-height:40px;
+  display:inline-block;
+  text-align:center;
+  border-radius:50%;
+  border:1px solid #ffffff;
+  margin:0 8px;
+  color:inherit;
+  opacity:0.75;
+}
+
+.footer-basic .social > a:hover {
+  opacity:0.9;
+}
+
+.footer-basic .copyright {
+  margin-top:15px;
+  text-align:center;
+  font-size:13px;
+  color:#ffffff;
+  margin-bottom:0;
+}
+
+/* class for input that is not displayed on mobile! Smartphone Portrait and Landscape */
+@media only screen
+  and (min-device-width : 320px)
+  and (max-device-width : 480px){
+   .mobileHide { display: none;}
+
+}
+
+@media only screen
+  and (min-device-width : 720px){
+   .desktopHide { display: none;}
+
+}
+
+.cards {
+
+  align-items: center;
+  /* Put a card in the next row when previous cards take all width */
+  flex-wrap: wrap;
+  padding-left: -20px;
+  padding-right: -20px;
+
+}
+
+.cards__item {
+  text-align: center;
+}
+
+:root {
+  --base-grid: 8px;
+  --colour-white: #fff;
+  --colour-black: #1a1a1a;
+}
+
+*, :after, :before {
+    box-sizing: border-box;
+}
+
+.box_container {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-gap: 20px;
+  justify-content: center;
+}
+
+.box {
+  height: 120px;
+  background-color: #3498db;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+.box:hover {
+  background-color: #2980b9;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+}
+

@@ -1,0 +1,47 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="bg-grey-stripes">
+    <section class="container__section11-l">
+        <div class="full-width">
+            <h2 class="headline-center black-col"><strong>Unser BesteAktien Angebot an Dich:</strong> </h2>
+            <div class="cards headline-center">
+                <!-- A card with given width -->
+                <div class="cards__item ">
+                    <article class="media content-section">
+                        <div class="media-body">
+                            <div class="article-metadata">
+                                <h3><a class="nav-item nav-link" href="{{ url_for('ideafactory.baqs_wp') }}"><span
+                                            class="text-span-3">Beste Aktien Qualitäts Score </span></a></h3>
+                            </div>
+
+                        </div>
+                    </article>
+                </div>
+                <!-- Dashboard feature removed -->
+                <div class="cards__item ">
+                    <article class="media content-section ">
+                        <div class="media-body">
+
+                            <div class="article-metadata">
+                                <h3><a class="nav-item nav-link" href="{{ url_for('ideafactory.ideen') }}"><span
+                                            class="text-span-3">Alle BesteAktien Screener</span></a></h3>
+                            </div>
+
+                        </div>
+                    </article>
+                </div>
+
+                <!-- Removed non-working screener links -->
+
+                <!-- Removed non-working Fama & French Screener link -->
+            </div>
+            </br></br>
+            <!-- <div class="mobileHide headline-center"> tests </div> -->
+        </div>
+    </section>
+
+
+
+</div>
+
+{% endblock content %}
